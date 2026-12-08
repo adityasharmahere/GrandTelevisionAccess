@@ -1,4 +1,4 @@
-﻿package com.project.grandtelevionaccess5
+package com.project.grandtelevionaccess5
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
