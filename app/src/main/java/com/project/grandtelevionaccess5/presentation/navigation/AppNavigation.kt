@@ -1,5 +1,9 @@
 package com.project.grandtelevionaccess5.presentation.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.runtime.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -8,11 +12,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.project.grandtelevionaccess5.presentation.screens.details.DetailsScreen
-import com.project.grandtelevionaccess5.presentation.screens.home.HomeScreen
-import com.project.grandtelevionaccess5.presentation.screens.mylist.MyListScreen
+import com.project.grandtelevionaccess5.presentation.screens.main.MainShellScreen
 import com.project.grandtelevionaccess5.presentation.screens.player.PlayerScreen
 import com.project.grandtelevionaccess5.presentation.screens.profiles.ProfileScreen
-import com.project.grandtelevionaccess5.presentation.screens.search.SearchScreen
 import com.project.grandtelevionaccess5.presentation.screens.splash.SplashScreen
 import com.project.grandtelevionaccess5.presentation.viewmodel.GtaViewModel
 
@@ -64,7 +66,14 @@ fun AppNavigation(gtaViewModel: GtaViewModel = viewModel()) {
         )
     }
 
-    NavHost(navController = navController, startDestination = "splash") {
+    NavHost(
+        navController = navController,
+        startDestination = "splash",
+        enterTransition = { fadeIn(animationSpec = tween(320)) + scaleIn(initialScale = 0.98f, animationSpec = tween(320)) },
+        exitTransition = { fadeOut(animationSpec = tween(240)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.98f, animationSpec = tween(300)) },
+        popExitTransition = { fadeOut(animationSpec = tween(240)) }
+    ) {
         composable("splash") {
             SplashScreen(
                 onSplashFinished = {
@@ -95,12 +104,19 @@ fun AppNavigation(gtaViewModel: GtaViewModel = viewModel()) {
         }
 
         composable("home") {
-            HomeScreen(
+            MainShellScreen(
                 activeProfile = activeProfile,
                 homeFeed = homeFeed,
-                isLoading = isHomeLoading,
+                isHomeLoading = isHomeLoading,
                 continueWatching = continueWatching,
                 watchlist = watchlist,
+                searchQuery = searchQuery,
+                selectedMediaType = selectedMediaType,
+                selectedGenreId = selectedGenreId,
+                selectedMinRating = selectedMinRating,
+                selectedSortBy = selectedSortBy,
+                searchResults = searchResults,
+                isSearchLoading = isSearchLoading,
                 onMediaClick = { id, type ->
                     navController.navigate("details/$type/$id")
                 },
@@ -117,52 +133,16 @@ fun AppNavigation(gtaViewModel: GtaViewModel = viewModel()) {
                     )
                     navController.navigate("player")
                 },
-                onGenreClick = { genreId ->
+                onGenreFromHomeClick = { genreId ->
                     gtaViewModel.updateGenreFilter(genreId)
-                    navController.navigate("search")
                 },
-                onNavigateSearch = { navController.navigate("search") },
-                onNavigateMyList = { navController.navigate("mylist") },
-                onSwitchProfile = { navController.navigate("profiles") },
-                onRetry = { gtaViewModel.refreshHomeFeed() }
-            )
-        }
-
-        composable("search") {
-            SearchScreen(
-                activeProfile = activeProfile,
-                searchQuery = searchQuery,
-                selectedMediaType = selectedMediaType,
-                selectedGenreId = selectedGenreId,
-                selectedMinRating = selectedMinRating,
-                selectedSortBy = selectedSortBy,
-                genres = homeFeed?.genres.orEmpty(),
-                results = searchResults,
-                isLoading = isSearchLoading,
                 onQueryChange = { gtaViewModel.updateSearchQuery(it) },
                 onMediaTypeChange = { gtaViewModel.updateMediaTypeFilter(it) },
                 onGenreChange = { gtaViewModel.updateGenreFilter(it) },
                 onMinRatingChange = { gtaViewModel.updateMinRatingFilter(it) },
                 onSortByChange = { gtaViewModel.updateSortBy(it) },
-                onMediaClick = { id, type ->
-                    navController.navigate("details/$type/$id")
-                },
-                onNavigateHome = { navController.navigate("home") },
-                onNavigateMyList = { navController.navigate("mylist") },
-                onSwitchProfile = { navController.navigate("profiles") }
-            )
-        }
-
-        composable("mylist") {
-            MyListScreen(
-                activeProfile = activeProfile,
-                watchlist = watchlist,
-                onMediaClick = { id, type ->
-                    navController.navigate("details/$type/$id")
-                },
-                onNavigateHome = { navController.navigate("home") },
-                onNavigateSearch = { navController.navigate("search") },
-                onSwitchProfile = { navController.navigate("profiles") }
+                onSwitchProfile = { navController.navigate("profiles") },
+                onRetryHome = { gtaViewModel.refreshHomeFeed() }
             )
         }
 

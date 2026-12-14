@@ -1,6 +1,6 @@
 package com.project.grandtelevionaccess5.presentation.screens.details
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,28 +11,37 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.project.grandtelevionaccess5.data.local.WatchProgressEntity
 import com.project.grandtelevionaccess5.data.remote.CastDto
 import com.project.grandtelevionaccess5.data.remote.EpisodeDto
 import com.project.grandtelevionaccess5.data.remote.TmdbDetailsDto
-import com.project.grandtelevionaccess5.presentation.components.TvMediaPosterCard
+import com.project.grandtelevionaccess5.presentation.components.*
 import com.project.grandtelevionaccess5.presentation.theme.*
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import java.util.Locale
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -50,6 +59,8 @@ fun DetailsScreen(
     onRecommendationClick: (Int, String) -> Unit,
     onBackClick: () -> Unit
 ) {
+    val hazeState = rememberHazeState()
+
     if (isLoading || details == null) {
         Box(
             modifier = Modifier
@@ -57,53 +68,132 @@ fun DetailsScreen(
                 .background(GtaBlack),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "Loading Title Details from TMDB...", fontSize = 22.sp, color = Color.White)
+            AmbientAuroraBackdrop()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .liquidGlassSurface(
+                        hazeState = null,
+                        shape = RoundedCornerShape(24.dp),
+                        cornerRadius = 24.dp
+                    )
+                    .padding(horizontal = 36.dp, vertical = 24.dp)
+            ) {
+                Text(
+                    text = "Loading Cinema Details...",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GtaTextPrimary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Fetching 4K metadata, cast & recommendations",
+                    fontSize = 13.sp,
+                    color = GtaTextSecondary
+                )
+            }
         }
         return
     }
+
+    val kenBurns = rememberInfiniteTransition(label = "detailsKenBurns")
+    val backdropScale by kenBurns.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "detailsBackdropZoom"
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(GtaBlack)
     ) {
-        AsyncImage(
-            model = details.fullBackdropUrl,
-            contentDescription = details.displayTitle,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
+        // Blurred / Vignetted Cinema Backdrop Source for Haze
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(Color(0xFA07090E), Color(0xEA07090E), Color(0xBB07090E))
+                .hazeSource(state = hazeState)
+        ) {
+            AsyncImage(
+                model = details.fullBackdropUrl,
+                contentDescription = details.displayTitle,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = backdropScale
+                        scaleY = backdropScale
+                    }
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFA04060A),
+                                Color(0xDC04060A),
+                                Color(0x8804060A)
+                            )
+                        )
                     )
-                )
-        )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0x4404060A),
+                                Color.Transparent,
+                                Color(0xEE04060A)
+                            )
+                        )
+                    )
+            )
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 34.dp),
+            verticalArrangement = Arrangement.spacedBy(30.dp)
         ) {
-            // Top Hero Overview Section
+            // Top Floating Liquid Glass Hero Overview Card
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            hazeState = hazeState,
+                            shape = RoundedCornerShape(28.dp),
+                            style = LiquidGlassPresets.cardGlassStyle,
+                            accentColor = GtaGreen,
+                            cornerRadius = 28.dp
+                        )
+                        .padding(28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(30.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     AsyncImage(
                         model = details.fullPosterUrl,
                         contentDescription = details.displayTitle,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .width(190.dp)
-                            .height(280.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(14.dp))
+                            .width(196.dp)
+                            .height(290.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .border(
+                                width = 1.2.dp,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.14f))
+                                ),
+                                shape = RoundedCornerShape(20.dp)
+                            )
                     )
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -113,68 +203,122 @@ fun DetailsScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .background(GtaGreen, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(listOf(GtaGreen, GtaCyan)),
+                                        CircleShape
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = if (mediaType == "tv") "TV SERIES" else "FEATURE FILM",
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.sp,
                                     color = Color.Black
                                 )
                             }
-                            Text(
-                                text = "\u2605 ${String.format("%.1f", details.voteAverage)} TMDB   \u2022   ${details.displayDate}   \u2022   ${
-                                    if (mediaType == "tv") "${details.numberOfSeasons ?: 1} Seasons"
-                                    else "${details.runtime ?: 128} min"
-                                }",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = GtaGold
-                            )
-                        }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.12f), CircleShape)
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .padding(horizontal = 11.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = GtaGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${String.format(Locale.US, "%.1f", details.voteAverage)}  •  ${details.displayDate}  •  ${
+                                        if (mediaType == "tv") "${details.numberOfSeasons ?: 1} Seasons"
+                                        else "${details.runtime ?: 128} min"
+                                    }",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
 
-                        Text(
-                            text = details.displayTitle,
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Genre Tags
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            details.genres.orEmpty().forEach { genre ->
-                                Box(
-                                    modifier = Modifier
-                                        .background(GtaCardBg, RoundedCornerShape(6.dp))
-                                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(6.dp))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(text = genre.name, fontSize = 12.sp, color = Color.White)
-                                }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "4K DOLBY VISION",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = GtaCyan
+                                )
                             }
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
+                            text = details.displayTitle,
+                            fontSize = 40.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = (-0.8).sp,
+                            lineHeight = 44.sp,
+                            color = Color.White
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            details.genres.orEmpty().forEach { genre ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = genre.name,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = GtaTextPrimary
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
                             text = details.overview ?: "No synopsis available.",
-                            fontSize = 15.sp,
-                            color = Color(0xFFE5E7EB),
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = Color(0xFFE2E8F0),
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(modifier = Modifier.height(22.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                        // Action Buttons Row
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             val hasResume = savedProgress != null && savedProgress.positionMs > 1500L
-                            Button(
+                            val resumeSec = (savedProgress?.positionMs ?: 0L) / 1000L
+
+                            LiquidGlassPillButton(
+                                text = if (hasResume) "Resume (${resumeSec}s)" else "Play Now",
+                                leadingIcon = Icons.Rounded.PlayArrow,
+                                hazeState = hazeState,
+                                isPrimary = true,
+                                fontSize = 13.sp,
+                                horizontalPadding = 18.dp,
+                                verticalPadding = 11.dp,
                                 onClick = {
                                     val resumePos = if (hasResume) savedProgress!!.positionMs else 0L
                                     onPlayClick(
@@ -182,34 +326,46 @@ fun DetailsScreen(
                                         resumePos
                                     )
                                 }
-                            ) {
-                                val resumeSec = (savedProgress?.positionMs ?: 0L) / 1000L
-                                Text(
-                                    text = if (hasResume) "\u25B6 Resume (${resumeSec}s)" else "\u25B6 Play Now",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            )
 
                             if (hasResume) {
-                                Button(
+                                LiquidGlassPillButton(
+                                    text = "Start Over",
+                                    leadingIcon = Icons.Rounded.Replay,
+                                    hazeState = hazeState,
+                                    fontSize = 13.sp,
+                                    horizontalPadding = 15.dp,
+                                    verticalPadding = 11.dp,
                                     onClick = {
                                         onPlayClick(
                                             if (mediaType == "tv") "S$selectedSeasonNumber:E1" else "Feature Film",
                                             0L
                                         )
                                     }
-                                ) {
-                                    Text(text = "\u21BA Start Over")
-                                }
+                                )
                             }
 
-                            Button(onClick = onToggleWatchlist) {
-                                Text(text = if (isInWatchlist) "\u2713 In My List" else "+ Add to My List")
-                            }
+                            LiquidGlassPillButton(
+                                text = if (isInWatchlist) "In My List" else "Watchlist",
+                                leadingIcon = if (isInWatchlist) Icons.Rounded.Check else Icons.Rounded.Add,
+                                hazeState = hazeState,
+                                isSelected = isInWatchlist,
+                                accentColor = GtaGold,
+                                fontSize = 13.sp,
+                                horizontalPadding = 15.dp,
+                                verticalPadding = 11.dp,
+                                onClick = onToggleWatchlist
+                            )
 
-                            Button(onClick = onBackClick) {
-                                Text(text = "\u2190 Back")
-                            }
+                            LiquidGlassPillButton(
+                                text = "Back",
+                                leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                hazeState = hazeState,
+                                fontSize = 13.sp,
+                                horizontalPadding = 15.dp,
+                                verticalPadding = 11.dp,
+                                onClick = onBackClick
+                            )
                         }
                     }
                 }
@@ -220,16 +376,10 @@ fun DetailsScreen(
             if (castList.isNotEmpty()) {
                 item {
                     Column {
-                        Text(
-                            text = "Top Billed Cast",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
+                        GlassSectionTitle(title = "Top Billed Cast")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             items(castList.take(12)) { actor ->
-                                CastMemberCard(actor = actor)
+                                CastMemberGlassCard(actor = actor, hazeState = hazeState)
                             }
                         }
                     }
@@ -241,34 +391,33 @@ fun DetailsScreen(
             if (mediaType == "tv" && validSeasons.isNotEmpty()) {
                 item {
                     Column {
-                        Text(
-                            text = "Seasons & Episodes",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
+                        GlassSectionTitle(
+                            title = "Seasons & Episodes",
+                            badge = "${validSeasons.size} SEASONS"
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
 
-                        // Season Selector Pills
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(validSeasons) { season ->
-                                Button(onClick = { onSelectSeason(season.seasonNumber) }) {
-                                    Text(
-                                        text = if (selectedSeasonNumber == season.seasonNumber)
-                                            "\u25CF ${season.name} (${season.episodeCount} Eps)"
-                                        else "${season.name} (${season.episodeCount} Eps)"
-                                    )
-                                }
+                                LiquidGlassPillButton(
+                                    text = "${season.name} (${season.episodeCount})",
+                                    hazeState = hazeState,
+                                    isSelected = selectedSeasonNumber == season.seasonNumber,
+                                    accentColor = GtaCyan,
+                                    fontSize = 13.sp,
+                                    horizontalPadding = 16.dp,
+                                    verticalPadding = 9.dp,
+                                    onClick = { onSelectSeason(season.seasonNumber) }
+                                )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        // Episodes Horizontal Carousel
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             items(episodes) { ep ->
-                                EpisodeCard(
+                                EpisodeGlassCard(
                                     episode = ep,
+                                    hazeState = hazeState,
                                     onClick = {
                                         onPlayClick("S${ep.seasonNumber}:E${ep.episodeNumber} - ${ep.name}", 0L)
                                     }
@@ -284,14 +433,11 @@ fun DetailsScreen(
             if (recs.isNotEmpty()) {
                 item {
                     Column {
-                        Text(
-                            text = "More Like This (Recommendations)",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            modifier = Modifier.padding(bottom = 12.dp)
+                        GlassSectionTitle(
+                            title = "More Like This",
+                            subtitle = "Curated based on tone, cast & cinematography"
                         )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             items(recs) { rec ->
                                 TvMediaPosterCard(
                                     media = rec,
@@ -308,13 +454,34 @@ fun DetailsScreen(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun CastMemberCard(actor: CastDto) {
+private fun CastMemberGlassCard(
+    actor: CastDto,
+    hazeState: dev.chrisbanes.haze.HazeState
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) 1.08f else 1f,
+        animationSpec = AppleSpringSpec,
+        label = "castScale"
+    )
+
     Column(
         modifier = Modifier
-            .width(120.dp)
-            .background(GtaCardBg, RoundedCornerShape(12.dp))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(12.dp))
-            .padding(10.dp),
+            .width(132.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .liquidGlassSurface(
+                hazeState = hazeState,
+                shape = RoundedCornerShape(20.dp),
+                isFocused = isFocused,
+                accentColor = GtaCyan,
+                cornerRadius = 20.dp
+            )
+            .onFocusChanged { isFocused = it.isFocused }
+            .clickable { }
+            .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AsyncImage(
@@ -322,16 +489,21 @@ private fun CastMemberCard(actor: CastDto) {
             contentDescription = actor.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(68.dp)
+                .size(76.dp)
                 .clip(CircleShape)
+                .border(
+                    width = if (isFocused) 2.dp else 1.dp,
+                    color = Color.White.copy(alpha = if (isFocused) 0.85f else 0.35f),
+                    shape = CircleShape
+                )
                 .background(GtaSurface)
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = actor.name,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = GtaTextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -347,32 +519,39 @@ private fun CastMemberCard(actor: CastDto) {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun EpisodeCard(
+private fun EpisodeGlassCard(
     episode: EpisodeDto,
+    hazeState: dev.chrisbanes.haze.HazeState,
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) 1.05f else 1f,
+        animationSpec = AppleSpringSpec,
+        label = "episodeScale"
+    )
 
     Column(
         modifier = Modifier
-            .width(270.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(GtaCardBg)
-            .border(
-                BorderStroke(
-                    width = if (isFocused) 3.dp else 1.dp,
-                    color = if (isFocused) GtaGreen else Color(0x33FFFFFF)
-                ),
-                RoundedCornerShape(12.dp)
+            .width(284.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .liquidGlassSurface(
+                hazeState = hazeState,
+                shape = RoundedCornerShape(20.dp),
+                isFocused = isFocused,
+                accentColor = GtaViolet,
+                cornerRadius = 20.dp
             )
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable { onClick() }
+            .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(135.dp)
+                .height(148.dp)
         ) {
             AsyncImage(
                 model = episode.fullStillUrl,
@@ -382,32 +561,52 @@ private fun EpisodeCard(
             )
             Box(
                 modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color(0xCC04060A))
+                        )
+                    )
+            )
+            Row(
+                modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(8.dp)
-                    .background(Color(0xCC000000), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .padding(10.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xAA06090F), CircleShape)
+                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = GtaGreen,
+                    modifier = Modifier.size(13.dp)
+                )
                 Text(
-                    text = "\u25B6 Ep ${episode.episodeNumber} \u2022 ${episode.runtime ?: 45}m",
+                    text = "Ep ${episode.episodeNumber}  •  ${episode.runtime ?: 45}m",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GtaGreen
+                    color = Color.White
                 )
             }
         }
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = episode.name,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = GtaTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = episode.overview ?: "Click to play this episode natively.",
+                text = episode.overview ?: "Select to begin 4K playback.",
                 fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = GtaTextSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

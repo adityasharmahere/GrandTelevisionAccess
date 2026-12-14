@@ -244,6 +244,7 @@ class TmdbRepository(private val api: TmdbApi = TmdbApi.instance) {
             FallbackCatalog.movies + FallbackCatalog.tvShows
         }
 
+
         return rawList
             .filter { item ->
                 val matchesQuery = query.isBlank() ||
